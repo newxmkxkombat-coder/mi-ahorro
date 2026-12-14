@@ -179,6 +179,12 @@ function restaurar(){
 const dia = f => f.split('-').reverse().join('/');
 const caja = (titulo, valor) => `<div class="caja"><span>${titulo}</span><b>${valor}</b></div>`;
 
+// Orden: sin pagar primero, por fecha más cercana; sin fecha después; pagadas al final
+function ordenadas(){
+  const clave = d => (d.pagada ? '1' : '0') + (d.fecha || '9999-99-99');
+  return datos.deudas.map((d, i) => [d, i]).sort((a, b) => clave(a[0]).localeCompare(clave(b[0])));
+}
+
 const pantallas = {
   ahorro(){
     const c = cuentas();
@@ -202,10 +208,10 @@ const pantallas = {
     const c = cuentas();
     return `<h1>Mis pagos</h1><p class="gris">Toca una deuda cuando la pagues. Para cambiarla, ve a Ajustes.</p>
       <div class="cajas">${caja('En la mano', plata(c.mano))}${caja('Pagado', plata(c.pagado))}</div>
-      ${datos.deudas.map((d,i) => `<button class="fila ${d.pagada ? 'pagada' : ''}" onclick="tocarDeuda(${i})"><span>${d.pagada ? '☑' : '☐'} ${texto(d.n)}${d.fecha ? `<br><small>${!d.pagada && d.fecha < hoy() ? '⚠ Venció el' : 'Pagar el'} ${texto(dia(d.fecha))}</small>` : ''}</span><span>${plata(d.v)}</span></button>`).join('')}`;
+      ${ordenadas().map(([d,i]) => `<button class="fila ${d.pagada ? 'pagada' : ''}" onclick="tocarDeuda(${i})"><span>${d.pagada ? '☑' : '☐'} ${texto(d.n)}${d.fecha ? `<br><small>${!d.pagada && d.fecha < hoy() ? '⚠ Venció el' : 'Pagar el'} ${texto(dia(d.fecha))}</small>` : ''}</span><span>${plata(d.v)}</span></button>`).join('')}`;
   },
   ajustes(){
-    const filas = datos ? datos.deudas.map((d,i) => filaDeuda(d,i)).join('') : filaDeuda();
+    const filas = datos ? ordenadas().map(([d,i]) => filaDeuda(d,i)).join('') : filaDeuda();
     return `<h1>${datos ? 'Ajustes' : '¡Empecemos!'}</h1>
       <p class="gris">Aquí puedes cambiar nombres, valores y fechas. Al terminar toca Guardar.</p>
       <div id="lista">${filas}</div>
