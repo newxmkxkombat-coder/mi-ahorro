@@ -77,6 +77,20 @@ function guardar(valor, f){
   datos.ahorros.push({ f: f || hoy(), v: valor });
   grabar();
 }
+// El botón grande cambia según lo que escribas
+function textoBoton(escrito, cuota){
+  if (numero(escrito)) return 'Guardar ' + plata(numero(escrito));
+  return cuota ? '+ Guardé ' + plata(cuota) : 'Guardar';
+}
+function cambiarBoton(){
+  const b = document.getElementById('btnGuardar');
+  b.textContent = textoBoton(document.getElementById('otra').value, Number(b.dataset.cuota));
+}
+function guardarBoton(){
+  const escrito = document.getElementById('otra').value;
+  const cuota = Number(document.getElementById('btnGuardar').dataset.cuota);
+  guardar(escrito.trim() ? numero(escrito) : cuota, document.getElementById('cuando').value);
+}
 function editarAhorro(i){
   const r = prompt('Corrige el valor (escribe 0 para borrarlo):', datos.ahorros[i].v);
   if (r === null || !r.trim()) return;
@@ -168,11 +182,10 @@ const pantallas = {
       <div class="anillo" style="background:conic-gradient(#4ade80 ${c.pct}%,#262d37 0)"><div class="centro"><b>${c.pct}%</b><strong>${plata(c.juntado)}</strong><span class="gris">juntado</span></div></div>
       <p>${aviso}</p>
       <div class="cajas">${caja('Te falta', plata(c.falta))}${caja('Cuota de hoy', plata(c.cuota))}${caja('Mañana te tocaría', plata(c.siguiente))}${caja('Días que quedan', c.quedan)}</div>
-      ${faltaHoy && c.falta ? `<button class="principal" onclick="guardar(${faltaHoy})">+ Guardé ${plata(faltaHoy)}</button>` : ''}
       ${c.urgente ? `<p class="gris">La cuota subió para alcanzar a pagar ${texto(c.urgente.n)} el ${dia(c.urgente.fecha)}.</p>` : ''}
-      <input id="otra" inputmode="numeric" placeholder="Otra cantidad, ej: 20000">
+      <input id="otra" inputmode="numeric" placeholder="¿Guardaste otra cantidad? Escríbela" oninput="cambiarBoton()">
+      <button id="btnGuardar" class="principal" data-cuota="${c.falta ? faltaHoy : 0}" onclick="guardarBoton()">${textoBoton('', c.falta ? faltaHoy : 0)}</button>
       <label>Día en que la guardaste <input type="date" id="cuando" value="${hoy()}"></label>
-      <button onclick="guardar(numero(document.getElementById('otra').value), document.getElementById('cuando').value)">Guardé otra cantidad</button>
       <h2>Historial</h2>
       ${datos.ahorros.map((a,i) => `<button class="fila" onclick="editarAhorro(${i})"><span>${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button>`).reverse().join('') || '<p class="gris">Todavía no has guardado.</p>'}`;
   },
