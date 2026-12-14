@@ -244,7 +244,7 @@ async function escribir(llave, sha){
   ponerDato('miAhorroSubido', marca);
 }
 const explicar = e => ['401','403','404'].includes(e.message)
-  ? '⚠ La llave no sirve o le falta permiso' : '☁ Pendiente de subir (se intenta luego)';
+  ? '❗ La llave no sirve o le falta permiso' : '☁ Pendiente de subir (se intenta luego)';
 
 async function subir(forzar){
   const llave = leerDato('miAhorroLlave');
@@ -256,7 +256,7 @@ async function subir(forzar){
     const nube = await bajar(llave);
     // Si otro aparato cambió la copia, no la pisamos sin preguntar
     if (!forzar && nube && String(nube.datos.cambiado || 0) !== leerDato('miAhorroSubido')){
-      avisar('⚠ La nube tiene otros datos: revisa en Ajustes');
+      avisar('❗ La nube tiene otros datos: revisa en Ajustes');
       otraVez = false;
     } else {
       await escribir(llave, nube?.sha);
@@ -330,14 +330,14 @@ const pantallas = {
   ahorro(){
     const c = cuentas();
     const faltaHoy = Math.max(c.cuota - c.deHoy, 0);
-    const aviso = !c.falta ? '¡Meta cumplida! 🎉'
+    const aviso = !c.falta ? '¡Meta cumplida!'
       : !c.quedan ? 'Se acabó el plazo. Cambia la fecha en Ajustes.'
       : !c.cuota ? 'Hoy es domingo, no hay cuota.'
       : faltaHoy ? 'Hoy te falta guardar ' + plata(faltaHoy)
       : '✓ Cumpliste la cuota de hoy';
     return `<h1>Mi meta: ${plata(c.meta)}</h1>
       <p class="gris" id="nube">${textoNube()}</p>
-      <div class="anillo" style="background:conic-gradient(#4ade80 ${c.pct}%,#262d37 0)"><div class="centro"><b>${c.pct}%</b><strong>${plata(c.juntado)}</strong><span class="gris">juntado</span></div></div>
+      <div class="anillo" style="background:conic-gradient(var(--acento) ${c.pct}%,var(--borde) 0)"><div class="centro"><b>${c.pct}%</b><strong>${plata(c.juntado)}</strong><span class="gris">juntado</span></div></div>
       <p>${aviso}</p>
       <div class="cajas">${caja('Te falta', plata(c.falta))}${caja('Cuota de hoy', plata(c.cuota))}${caja('Mañana te tocaría', plata(c.siguiente))}${caja('Días que quedan', c.quedan)}</div>
       ${c.urgente ? `<p class="gris">La cuota subió para alcanzar a pagar ${texto(c.urgente.n)} el ${dia(c.urgente.fecha)}.</p>` : ''}
@@ -354,7 +354,7 @@ const pantallas = {
     const c = cuentas();
     return `<h1>Mis pagos</h1><p class="gris">Toca una deuda cuando la pagues. Para cambiarla, ve a Ajustes.</p>
       <div class="cajas">${caja('En la mano', plata(c.mano))}${caja('Pagado', plata(c.pagado))}</div>
-      ${ordenadas().map(([d,i]) => `<button class="fila ${d.pagada ? 'pagada' : ''}" onclick="tocarDeuda(${i})"><span>${d.pagada ? '☑' : '☐'} ${texto(d.n)}${d.fecha ? `<br><small>${!d.pagada && d.fecha < hoy() ? '⚠ Venció el' : 'Pagar el'} ${texto(dia(d.fecha))}</small>` : ''}</span><span>${plata(d.v)}</span></button>`).join('')}`;
+      ${ordenadas().map(([d,i]) => `<button class="fila ${d.pagada ? 'pagada' : ''}" onclick="tocarDeuda(${i})"><span>${d.pagada ? '☑' : '☐'} ${texto(d.n)}${d.fecha ? `<br><small>${!d.pagada && d.fecha < hoy() ? '❗ Venció el' : 'Pagar el'} ${texto(dia(d.fecha))}</small>` : ''}</span><span>${plata(d.v)}</span></button>`).join('')}`;
   },
   ajustes(){
     const filas = datos ? ordenadas().map(([d,i]) => filaDeuda(d,i)).join('') : filaDeuda();
