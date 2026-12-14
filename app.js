@@ -217,7 +217,7 @@ function avisar(t){
   if (e) e.textContent = textoNube();
 }
 function textoNube(){
-  if (!leerDato('miAhorroLlave')) return '☁ Sin copia en la nube (conéctala en Ajustes)';
+  if (!leerDato('miAhorroLlave')) return '☁ Sin copia en la nube';
   if (estadoNube) return estadoNube;
   return String(datos.cambiado || 0) === leerDato('miAhorroSubido') ? '☁ Guardado en la nube ✓' : '☁ Pendiente de subir';
 }
@@ -376,6 +376,7 @@ const pantallas = {
 
 function dibujar(){
   document.getElementById('app').innerHTML = pantallas[pantalla]();
+  document.getElementById('app').className = 'pantalla-' + pantalla;
   document.getElementById('menu').hidden = !datos;
   document.getElementById('menu').style.display = datos ? '' : 'none';
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('activo', b.dataset.ir === pantalla));
