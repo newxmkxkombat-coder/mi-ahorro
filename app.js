@@ -40,6 +40,16 @@ if (!datos){
   try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch {}
 }
 
+// Pone los puntos de mil mientras escribes, sin que se mueva el cursor
+function ponerPuntos(campo){
+  const digitosAntes = campo.value.slice(0, campo.selectionStart).replace(/\D/g, '').length;
+  const n = numero(campo.value);
+  campo.value = n ? n.toLocaleString('es-CO') : '';
+  let pos = 0, vistos = 0;
+  while (pos < campo.value.length && vistos < digitosAntes){ if (/\d/.test(campo.value[pos])) vistos++; pos++; }
+  campo.setSelectionRange(pos, pos);
+}
+
 // --- LAS CUENTAS ---
 function cuentas(){
   const suma = lista => lista.reduce((t, x) => t + x.v, 0);
@@ -72,9 +82,9 @@ function cuentas(){
 }
 
 // --- Acciones ---
-function guardar(valor, f){
+function guardar(valor){
   if (!valor) return alert('Escribe cuánto guardaste.');
-  datos.ahorros.push({ f: f || hoy(), v: valor });
+  datos.ahorros.push({ f: hoy(), v: valor });   // la fecha se pone sola
   grabar();
 }
 // El botón grande cambia según lo que escribas
@@ -89,7 +99,7 @@ function cambiarBoton(){
 function guardarBoton(){
   const escrito = document.getElementById('otra').value;
   const cuota = Number(document.getElementById('btnGuardar').dataset.cuota);
-  guardar(escrito.trim() ? numero(escrito) : cuota, document.getElementById('cuando').value);
+  guardar(escrito.trim() ? numero(escrito) : cuota);
 }
 function editarAhorro(i){
   const r = prompt('Corrige el valor (escribe 0 para borrarlo):', datos.ahorros[i].v);
@@ -113,7 +123,7 @@ function tocarDeuda(i){
 function filaDeuda(d = {}, i = ''){
   return `<div class="deuda" data-i="${i}">
     <input class="n" aria-label="Nombre" placeholder="Nombre (ej: Internet)" value="${texto(d.n || '')}">
-    <input class="v" aria-label="Valor" inputmode="numeric" placeholder="Valor" value="${d.v || ''}">
+    <input class="v" aria-label="Valor" inputmode="numeric" placeholder="Valor" value="${d.v ? d.v.toLocaleString('es-CO') : ''}" oninput="ponerPuntos(this)">
     <label>Fecha de pago <input class="f" type="date" value="${texto(d.fecha || '')}"></label>
     <button onclick="this.parentElement.remove()">Quitar</button></div>`;
 }
@@ -183,9 +193,8 @@ const pantallas = {
       <p>${aviso}</p>
       <div class="cajas">${caja('Te falta', plata(c.falta))}${caja('Cuota de hoy', plata(c.cuota))}${caja('Mañana te tocaría', plata(c.siguiente))}${caja('Días que quedan', c.quedan)}</div>
       ${c.urgente ? `<p class="gris">La cuota subió para alcanzar a pagar ${texto(c.urgente.n)} el ${dia(c.urgente.fecha)}.</p>` : ''}
-      <input id="otra" inputmode="numeric" placeholder="¿Guardaste otra cantidad? Escríbela" oninput="cambiarBoton()">
+      <input id="otra" inputmode="numeric" placeholder="¿Guardaste otra cantidad? Escríbela" oninput="ponerPuntos(this); cambiarBoton()">
       <button id="btnGuardar" class="principal" data-cuota="${c.falta ? faltaHoy : 0}" onclick="guardarBoton()">${textoBoton('', c.falta ? faltaHoy : 0)}</button>
-      <label>Día en que la guardaste <input type="date" id="cuando" value="${hoy()}"></label>
       <h2>Historial</h2>
       ${datos.ahorros.map((a,i) => `<button class="fila" onclick="editarAhorro(${i})"><span>${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button>`).reverse().join('') || '<p class="gris">Todavía no has guardado.</p>'}`;
   },
