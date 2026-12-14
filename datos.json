@@ -1,0 +1,70 @@
+{
+ "hasta": "2027-01-12",
+ "ahorros": [],
+ "deudas": [
+  {
+   "n": "Tarjeta de crédito",
+   "v": 85000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Sisecrédito",
+   "v": 265000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Clóset",
+   "v": 124000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Crédito banco",
+   "v": 255000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Servicios",
+   "v": 150000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Internet hogar",
+   "v": 135000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Plan celular",
+   "v": 47000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Gimnasio",
+   "v": 72000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Bracket",
+   "v": 60000,
+   "fecha": "",
+   "pagada": false,
+   "externa": false
+  }
+ ],
+ "cambiado": 1797256536372
+}
