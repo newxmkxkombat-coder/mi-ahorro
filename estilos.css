@@ -42,3 +42,17 @@ input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--acento)
 nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:10px 8px;background:var(--tarjeta);border-top:1px solid var(--borde)}
 nav button{min-width:0;padding:6px 0;font-size:min(16px,3.8vw);white-space:nowrap;border-color:transparent}
 nav button.activo{background:var(--acento);color:var(--sobre-acento);font-weight:800}
+
+/* Fecha estimada, debajo del círculo */
+.estimado{text-align:center;margin:0;line-height:1.35}
+.estimado .bien{color:var(--acento)}
+.estimado .mal{color:#ff8a80}
+/* En pantallas bajitas se encoge un poco para que no haya que deslizar */
+@media (max-height:760px){
+  .pantalla-ahorro{gap:6px}
+  .pantalla-ahorro .anillo{--t:clamp(118px,20dvh,180px)}
+  .pantalla-ahorro .estimado{font-size:15px}
+  .pantalla-ahorro .cajas{gap:6px}
+  .pantalla-ahorro .caja{padding:4px 12px}
+  .pantalla-ahorro .caja b{font-size:20px}
+}

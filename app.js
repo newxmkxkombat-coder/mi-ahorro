@@ -86,6 +86,33 @@ function cuentas(){
            pct: meta ? Math.min(Math.round(juntado * 100 / meta), 100) : 100 };
 }
 
+// --- Fecha estimada: ¿cuándo terminas si sigues guardando así? ---
+function estimado(c){
+  if (!c.falta) return null;                                    // ya cumpliste
+  const mios = datos.ahorros.filter(a => !a.sobrante);          // lo sobrante de otro mes no cuenta como ritmo
+  if (!mios.length) return { sinDatos: true };
+  const inicio = mios.map(a => a.f).sort()[0];
+  const guardoHoy = mios.some(a => a.f === hoy());
+  const d = new Date(); if (!guardoHoy) d.setDate(d.getDate() - 1);
+  // Promedio por día de trabajo (lunes a sábado), desde tu primer ahorro
+  const ritmo = mios.reduce((t, a) => t + a.v, 0) / Math.max(diasHabiles(inicio, fecha(d)), 1);
+  let faltan = Math.ceil(c.falta / ritmo);
+  if (faltan > 1000) return { sinDatos: true };                 // muy poco guardado para calcular
+  const fin = new Date(); if (guardoHoy) fin.setDate(fin.getDate() + 1);
+  while (true){ if (fin.getDay() !== 0 && --faltan === 0) break; fin.setDate(fin.getDate() + 1); }
+  return { dia: fecha(fin) };
+}
+function textoEstimado(c){
+  const e = estimado(c);
+  if (!e) return '';
+  if (e.sinDatos) return '<p class="estimado gris">Guarda un poco más para calcular cuándo terminas.</p>';
+  const cuando = new Date(e.dia + 'T12:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long',
+    ...(new Date(e.dia) - new Date(hoy()) > 300 * 864e5 && { year: 'numeric' }) });   // el año solo si es muy lejos
+  const [clase, frase] = e.dia < datos.hasta ? ['bien', 'Vas adelantado']
+    : e.dia === datos.hasta ? ['bien', 'Vas a tiempo'] : ['mal', 'Vas atrasado'];
+  return `<p class="estimado">A este ritmo terminas el <b>${cuando}</b><br><span class="${clase}">${frase}</span></p>`;
+}
+
 // --- Acciones ---
 function guardar(valor){
   if (!valor) return alert('Escribe cuánto guardaste.');
@@ -338,6 +365,7 @@ const pantallas = {
     return `<h1>Mi meta: ${plata(c.meta)}</h1>
       <p class="gris" id="nube">${textoNube()}</p>
       <div class="anillo" style="background:conic-gradient(var(--acento) ${c.pct}%,var(--borde) 0)"><div class="centro"><b>${c.pct}%</b><strong>${plata(c.juntado)}</strong><span class="gris">juntado</span></div></div>
+      ${textoEstimado(c)}
       <p>${aviso}</p>
       <div class="cajas">${caja('Te falta', plata(c.falta))}${caja('Cuota de hoy', plata(c.cuota))}${caja('Mañana te tocaría', plata(c.siguiente))}${caja('Días que quedan', c.quedan)}</div>
       ${c.urgente ? `<p class="gris">La cuota subió para alcanzar a pagar ${texto(c.urgente.n)} el ${dia(c.urgente.fecha)}.</p>` : ''}
