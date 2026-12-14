@@ -115,13 +115,14 @@ function marcarTodos(si){
 function contarMarcados(){
   const n = marcados().length, b = document.getElementById('btnBorrar');
   b.hidden = !n;
-  b.textContent = 'Borrar seleccionados (' + n + ')';
-  document.getElementById('todos').checked = n === datos.ahorros.length;
+  b.textContent = 'Quitar de la lista (' + n + ')';
+  document.getElementById('todos').checked = n === document.querySelectorAll('.sel').length;
 }
+// Limpiar la lista: se ocultan los renglones, pero la plata SIGUE contando
 function borrarMarcados(){
   const quitar = new Set(marcados());
-  if (!quitar.size || !confirm('¿Borrar ' + quitar.size + ' ahorro(s)? No se puede deshacer.')) return;
-  datos.ahorros = datos.ahorros.filter((a, i) => !quitar.has(i));
+  if (!quitar.size || !confirm('¿Quitar ' + quitar.size + ' registro(s) de la lista? La plata sigue contando en tu ahorro.')) return;
+  datos.ahorros.forEach((a, i) => { if (quitar.has(i)) a.oculto = true; });
   grabar();
 }
 function editarAhorro(i){
@@ -343,8 +344,8 @@ const pantallas = {
       <input id="otra" inputmode="numeric" placeholder="¿Guardaste otra cantidad? Escríbela" oninput="ponerPuntos(this); cambiarBoton()">
       <button id="btnGuardar" class="principal" data-cuota="${c.falta ? faltaHoy : 0}" onclick="guardarBoton()">${textoBoton('', c.falta ? faltaHoy : 0)}</button>
       <h2>Historial</h2>
-      ${datos.ahorros.length ? `<label class="marcar"><input type="checkbox" id="todos" onchange="marcarTodos(this.checked)"> Seleccionar todo</label>` : ''}
-      ${datos.ahorros.map((a,i) => `<div class="registro"><input type="checkbox" class="sel" value="${i}" aria-label="Seleccionar" onchange="contarMarcados()"><button class="fila" onclick="editarAhorro(${i})"><span>${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button></div>`).reverse().join('') || '<p class="gris">Todavía no has guardado.</p>'}
+      ${datos.ahorros.some(a => !a.oculto) ? `<label class="marcar"><input type="checkbox" id="todos" onchange="marcarTodos(this.checked)"> Seleccionar todo</label>` : ''}
+      ${datos.ahorros.map((a,i) => a.oculto ? '' : `<div class="registro"><input type="checkbox" class="sel" value="${i}" aria-label="Seleccionar" onchange="contarMarcados()"><button class="fila" onclick="editarAhorro(${i})"><span>${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button></div>`).reverse().join('') || `<p class="gris">${datos.ahorros.length ? 'Lista limpia. Tu plata sigue guardada.' : 'Todavía no has guardado.'}</p>`}
       <button id="btnBorrar" class="borrar" onclick="borrarMarcados()" hidden></button>`;
   },
   pagos(){
