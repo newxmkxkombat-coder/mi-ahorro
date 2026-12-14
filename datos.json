@@ -1,6 +1,11 @@
 {
  "hasta": "2027-01-12",
- "ahorros": [],
+ "ahorros": [
+  {
+   "f": "2026-12-14",
+   "v": 10000
+  }
+ ],
  "deudas": [
   {
    "n": "Tarjeta de crédito",
@@ -66,5 +71,5 @@
    "externa": false
   }
  ],
- "cambiado": 1797256536372
+ "cambiado": 1797256577467
 }
