@@ -342,8 +342,10 @@ const pantallas = {
       <div class="cajas">${caja('Te falta', plata(c.falta))}${caja('Cuota de hoy', plata(c.cuota))}${caja('Mañana te tocaría', plata(c.siguiente))}${caja('Días que quedan', c.quedan)}</div>
       ${c.urgente ? `<p class="gris">La cuota subió para alcanzar a pagar ${texto(c.urgente.n)} el ${dia(c.urgente.fecha)}.</p>` : ''}
       <input id="otra" inputmode="numeric" placeholder="¿Guardaste otra cantidad? Escríbela" oninput="ponerPuntos(this); cambiarBoton()">
-      <button id="btnGuardar" class="principal" data-cuota="${c.falta ? faltaHoy : 0}" onclick="guardarBoton()">${textoBoton('', c.falta ? faltaHoy : 0)}</button>
-      <h2>Historial</h2>
+      <button id="btnGuardar" class="principal" data-cuota="${c.falta ? faltaHoy : 0}" onclick="guardarBoton()">${textoBoton('', c.falta ? faltaHoy : 0)}</button>`;
+  },
+  historial(){
+    return `<h1>Historial</h1>
       ${datos.ahorros.some(a => !a.oculto) ? `<label class="marcar"><input type="checkbox" id="todos" onchange="marcarTodos(this.checked)"> Seleccionar todo</label>` : ''}
       ${datos.ahorros.map((a,i) => a.oculto ? '' : `<div class="registro"><input type="checkbox" class="sel" value="${i}" aria-label="Seleccionar" onchange="contarMarcados()"><button class="fila" onclick="editarAhorro(${i})"><span>${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button></div>`).reverse().join('') || `<p class="gris">${datos.ahorros.length ? 'Lista limpia. Tu plata sigue guardada.' : 'Todavía no has guardado.'}</p>`}
       <button id="btnBorrar" class="borrar" onclick="borrarMarcados()" hidden></button>`;

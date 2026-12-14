@@ -21,7 +21,8 @@ input[type=date]{color-scheme:dark}
 .caja b{font-size:20px}
 .fila{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
 .pagada{background:#15803d;border-color:#15803d}
-nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;background:#171b22}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px;background:#171b22}
+nav button{padding:6px 2px;font-size:15px}
 nav button.activo{background:#4ade80;color:#06210f;font-weight:700}
 .registro{display:flex;align-items:center;gap:12px}
 .registro button{flex:1}
