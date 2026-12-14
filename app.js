@@ -106,6 +106,24 @@ function guardarBoton(){
   const cuota = Number(document.getElementById('btnGuardar').dataset.cuota);
   guardar(escrito.trim() ? numero(escrito) : cuota);
 }
+// Seleccionar y borrar varios ahorros a la vez
+const marcados = () => [...document.querySelectorAll('.sel:checked')].map(c => Number(c.value));
+function marcarTodos(si){
+  document.querySelectorAll('.sel').forEach(c => c.checked = si);
+  contarMarcados();
+}
+function contarMarcados(){
+  const n = marcados().length, b = document.getElementById('btnBorrar');
+  b.hidden = !n;
+  b.textContent = 'Borrar seleccionados (' + n + ')';
+  document.getElementById('todos').checked = n === datos.ahorros.length;
+}
+function borrarMarcados(){
+  const quitar = new Set(marcados());
+  if (!quitar.size || !confirm('¿Borrar ' + quitar.size + ' ahorro(s)? No se puede deshacer.')) return;
+  datos.ahorros = datos.ahorros.filter((a, i) => !quitar.has(i));
+  grabar();
+}
 function editarAhorro(i){
   const r = prompt('Corrige el valor (escribe 0 para borrarlo):', datos.ahorros[i].v);
   if (r === null || !r.trim()) return;
@@ -325,7 +343,9 @@ const pantallas = {
       <input id="otra" inputmode="numeric" placeholder="¿Guardaste otra cantidad? Escríbela" oninput="ponerPuntos(this); cambiarBoton()">
       <button id="btnGuardar" class="principal" data-cuota="${c.falta ? faltaHoy : 0}" onclick="guardarBoton()">${textoBoton('', c.falta ? faltaHoy : 0)}</button>
       <h2>Historial</h2>
-      ${datos.ahorros.map((a,i) => `<button class="fila" onclick="editarAhorro(${i})"><span>${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button>`).reverse().join('') || '<p class="gris">Todavía no has guardado.</p>'}`;
+      ${datos.ahorros.length ? `<label class="marcar"><input type="checkbox" id="todos" onchange="marcarTodos(this.checked)"> Seleccionar todo</label>` : ''}
+      ${datos.ahorros.map((a,i) => `<div class="registro"><input type="checkbox" class="sel" value="${i}" aria-label="Seleccionar" onchange="contarMarcados()"><button class="fila" onclick="editarAhorro(${i})"><span>${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button></div>`).reverse().join('') || '<p class="gris">Todavía no has guardado.</p>'}
+      <button id="btnBorrar" class="borrar" onclick="borrarMarcados()" hidden></button>`;
   },
   pagos(){
     const c = cuentas();

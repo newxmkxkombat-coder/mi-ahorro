@@ -23,3 +23,8 @@ input[type=date]{color-scheme:dark}
 .pagada{background:#15803d;border-color:#15803d}
 nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;background:#171b22}
 nav button.activo{background:#4ade80;color:#06210f;font-weight:700}
+.registro{display:flex;align-items:center;gap:12px}
+.registro button{flex:1}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:#4ade80}
+.marcar{display:flex;align-items:center;gap:12px;font-size:16px;color:#fff}
+.borrar{background:#b91c1c;border-color:#b91c1c;font-weight:700}
