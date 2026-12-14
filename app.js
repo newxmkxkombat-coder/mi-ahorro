@@ -1,7 +1,7 @@
 // JavaScript: aquí están las CUENTAS y lo que pasa al tocar los botones.
 const CLAVE = 'miAhorro';
 let datos = leer();
-let pantalla = datos ? 'ahorro' : 'ajustes';
+let pantalla = 'ahorro';
 
 // --- Guardar y leer en el celular (localStorage) ---
 function leer(){ try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } }
@@ -29,6 +29,15 @@ function diasHabiles(desde, hasta){
 function fechaSugerida(){
   let d = new Date(), n = 0;
   while (true){ if (d.getDay() !== 0) n++; if (n === 26) return fecha(d); d.setDate(d.getDate()+1); }
+}
+
+// --- Deudas que vienen cargadas la PRIMERA vez (después se editan en Ajustes) ---
+if (!datos){
+  const lista = [['Tarjeta de crédito',85000],['Sisecrédito',265000],['Clóset',124000],['Crédito banco',255000],
+    ['Servicios',150000],['Internet hogar',135000],['Plan celular',47000],['Gimnasio',72000],['Bracket',60000]];
+  datos = { hasta: fechaSugerida(), ahorros: [],
+    deudas: lista.map(([n, v]) => ({ n, v, fecha: '', pagada: false, externa: false })) };
+  try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch {}
 }
 
 // --- LAS CUENTAS ---

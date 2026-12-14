@@ -7,4 +7,4 @@ App para juntar la plata de los pagos, de lunes a sábado.
 - `manifest.json` y `sw.js`: permiten instalarla en el celular
 - `icon-*.png`: el ícono
 
-Tus deudas NO están en el código: se escriben en la app y quedan en tu celular.
+La lista inicial de deudas está en `app.js`; se puede editar en Ajustes.
