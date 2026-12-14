@@ -196,6 +196,21 @@ function guardarAjustes(){
   pantalla = 'ahorro';
   grabar();
 }
+// Borra historial y dinero juntado. Las deudas (nombres y valores) se quedan, sin marcar.
+function deCero(){
+  if (!confirm('Se borra TODO el historial y el dinero juntado, y las deudas quedan sin pagar. Tus deudas no se borran. ¿Empezar de cero?')) return;
+  datos.deudas.forEach(d => {
+    if (d.fecha && (d.pagada || d.fecha < hoy())){   // lo pagado o vencido pasa al mes siguiente
+      const [a,m,dia] = d.fecha.split('-').map(Number);
+      d.fecha = fecha(new Date(a, m, Math.min(dia, new Date(a, m+1, 0).getDate())));
+    }
+    d.pagada = false; d.externa = false;
+  });
+  datos.ahorros = [];
+  datos.hasta = fechaSugerida();
+  pantalla = 'ahorro';
+  grabar();
+}
 function mesNuevo(){
   if (!confirm('Se quitan las marcas de pagado y el historial. Lo que tienes en la mano pasa al mes nuevo. ¿Seguir?')) return;
   const sobra = Math.max(cuentas().mano, 0);
@@ -393,7 +408,7 @@ const pantallas = {
       <label for="hasta">¿Para qué fecha quieres juntarlo?</label>
       <input type="date" id="hasta" value="${datos ? datos.hasta : fechaSugerida()}">
       <button class="principal" onclick="guardarAjustes()">Guardar</button>
-      ${datos ? '<button onclick="mesNuevo()">Empezar mes nuevo</button>' : ''}
+      ${datos ? '<button onclick="mesNuevo()">Empezar mes nuevo</button><button class="borrar" onclick="deCero()">Empezar de cero (borra todo el historial)</button>' : ''}
       ${datos ? seccionNube() : ''}
       <h2>Copia de seguridad</h2>
       <textarea id="respaldo" style="min-height:80px" placeholder="Para recuperar, pega aquí tu respaldo"></textarea>
