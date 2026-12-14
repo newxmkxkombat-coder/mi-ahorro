@@ -6,9 +6,14 @@ let pantalla = 'ahorro';
 // --- Guardar y leer en el celular (localStorage) ---
 function leer(){ try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } }
 function grabar(){
+  datos.cambiado = Date.now();
+  guardarAqui();
+  dibujar();
+  subir();
+}
+function guardarAqui(){
   try { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
   catch { alert('No se pudo guardar en este celular.'); }
-  dibujar();
 }
 
 // --- Ayudas ---
@@ -165,14 +170,131 @@ async function copiarRespaldo(){
   try { await navigator.clipboard.writeText(caja.value); alert('Copiado. Pégalo en tu WhatsApp o en una nota.'); }
   catch { caja.select(); alert('Mantén presionado el texto y cópialo.'); }
 }
+// Revisa que una copia tenga la forma correcta antes de usarla
+function valido(d){
+  return d && Array.isArray(d.deudas) && Array.isArray(d.ahorros) && typeof d.hasta === 'string'
+    && d.deudas.every(x => typeof x.n === 'string' && Number.isFinite(x.v))
+    && d.ahorros.every(x => typeof x.f === 'string' && Number.isFinite(x.v));
+}
 function restaurar(){
   try {
     const d = JSON.parse(document.getElementById('respaldo').value);
-    const bien = d && Array.isArray(d.deudas) && Array.isArray(d.ahorros) && typeof d.hasta === 'string'
-      && [...d.deudas, ...d.ahorros].every(x => Number.isFinite(x.v));
-    if (!bien) throw 0;
+    if (!valido(d)) throw 0;
     datos = d; pantalla = 'ahorro'; grabar();
   } catch { alert('Ese respaldo no es válido.'); }
+}
+
+// --- COPIA EN GITHUB ---
+// La llave se queda SOLO en este celular: nunca va en el código ni en el respaldo.
+const ARCHIVO = 'https://api.github.com/repos/newxmkxkombat-coder/mi-ahorro/contents/datos.json';
+const RAMA = 'datos';   // rama aparte: guardar datos no vuelve a publicar la app
+const leerDato = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+const ponerDato = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let estadoNube = '', subiendo = false, otraVez = false;
+
+function avisar(t){
+  estadoNube = t;
+  const e = document.getElementById('nube');
+  if (e) e.textContent = textoNube();
+}
+function textoNube(){
+  if (!leerDato('miAhorroLlave')) return '☁ Sin copia en la nube (conéctala en Ajustes)';
+  if (estadoNube) return estadoNube;
+  return String(datos.cambiado || 0) === leerDato('miAhorroSubido') ? '☁ Guardado en la nube ✓' : '☁ Pendiente de subir';
+}
+function pedir(llave, url, opciones = {}){
+  return fetch(url, { cache: 'no-store', ...opciones,
+    headers: { Authorization: 'Bearer ' + llave, Accept: 'application/vnd.github+json' } });
+}
+const aBase64 = t => btoa(Array.from(new TextEncoder().encode(t), b => String.fromCharCode(b)).join(''));
+const deBase64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+// Lee la copia que está en GitHub (null si todavía no hay ninguna)
+async function bajar(llave){
+  const r = await pedir(llave, ARCHIVO + '?ref=' + RAMA);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  return { sha: j.sha, datos: JSON.parse(deBase64(j.content)) };
+}
+async function escribir(llave, sha){
+  const copia = JSON.stringify(datos, null, 1), marca = String(datos.cambiado || 0);
+  const r = await pedir(llave, ARCHIVO, { method: 'PUT',
+    body: JSON.stringify({ message: 'Copia de mis datos', branch: RAMA, content: aBase64(copia), ...(sha && { sha }) }) });
+  if (!r.ok) throw new Error(r.status);
+  ponerDato('miAhorroSubido', marca);
+}
+const explicar = e => ['401','403','404'].includes(e.message)
+  ? '⚠ La llave no sirve o le falta permiso' : '☁ Pendiente de subir (se intenta luego)';
+
+async function subir(forzar){
+  const llave = leerDato('miAhorroLlave');
+  if (!llave) return;
+  if (subiendo){ otraVez = true; return; }
+  if (!forzar && String(datos.cambiado || 0) === leerDato('miAhorroSubido')) return;
+  subiendo = true; avisar('☁ Subiendo…');
+  try {
+    const nube = await bajar(llave);
+    // Si otro aparato cambió la copia, no la pisamos sin preguntar
+    if (!forzar && nube && String(nube.datos.cambiado || 0) !== leerDato('miAhorroSubido')){
+      avisar('⚠ La nube tiene otros datos: revisa en Ajustes');
+      otraVez = false;
+    } else {
+      await escribir(llave, nube?.sha);
+      avisar('');
+    }
+  } catch (e) { avisar(explicar(e)); otraVez = false; }
+  subiendo = false;
+  if (otraVez){ otraVez = false; subir(); }
+}
+function usarCopia(d){
+  datos = d;
+  guardarAqui();
+  ponerDato('miAhorroSubido', String(d.cambiado || 0));
+  estadoNube = ''; pantalla = 'ahorro'; dibujar();
+}
+async function conectar(){
+  const llave = document.getElementById('llave').value.trim();
+  if (!llave) return alert('Pega primero la llave.');
+  try {
+    const nube = await bajar(llave);
+    if (nube && valido(nube.datos)){
+      if (confirm('Ya hay una copia en GitHub. ¿Traerla a este celular?')){
+        ponerDato('miAhorroLlave', llave);
+        return usarCopia(nube.datos);
+      }
+      if (!confirm('¿Entonces reemplazo la copia de GitHub con los datos de este celular?')) return;
+    }
+    datos.cambiado = datos.cambiado || Date.now();
+    guardarAqui();
+    await escribir(llave, nube?.sha);      // si la llave no puede escribir, falla aquí
+    ponerDato('miAhorroLlave', llave);
+    estadoNube = ''; pantalla = 'ahorro'; dibujar();
+    alert('¡Listo! Tus datos ya están en GitHub.');
+  } catch (e) {
+    alert(['401','403','404'].includes(e.message)
+      ? 'La llave no funcionó. Revisa que sea de mi-ahorro y con Contents en Read and write.'
+      : 'No pude conectar. Revisa el internet e intenta otra vez.');
+  }
+}
+async function recuperar(){
+  try {
+    const nube = await bajar(leerDato('miAhorroLlave'));
+    if (!nube || !valido(nube.datos)) return alert('No hay una copia válida en GitHub.');
+    if (confirm('Se reemplaza lo de este celular por la copia de GitHub. ¿Seguir?')) usarCopia(nube.datos);
+  } catch { alert('No pude traer la copia. Revisa el internet y la llave.'); }
+}
+function quitarLlave(){
+  if (!confirm('¿Quitar la llave de este celular?')) return;
+  ponerDato('miAhorroLlave', ''); ponerDato('miAhorroSubido', ''); estadoNube = ''; dibujar();
+}
+function seccionNube(){
+  return `<h2>Copia en GitHub</h2><p class="gris" id="nube">${textoNube()}</p>` + (leerDato('miAhorroLlave')
+    ? `<button onclick="recuperar()">Recuperar desde GitHub</button>
+       <button onclick="confirm('¿Reemplazar la copia de GitHub con los datos de este celular?') && subir(true)">Subir lo de este celular</button>
+       <button onclick="quitarLlave()">Quitar llave</button>`
+    : `<input id="llave" type="password" autocomplete="off" placeholder="Pega aquí tu llave (github_pat_…)">
+       <button class="principal" onclick="conectar()">Conectar</button>`);
 }
 
 // --- DIBUJAR las pantallas ---
@@ -195,6 +317,7 @@ const pantallas = {
       : faltaHoy ? 'Hoy te falta guardar ' + plata(faltaHoy)
       : '✓ Cumpliste la cuota de hoy';
     return `<h1>Mi meta: ${plata(c.meta)}</h1>
+      <p class="gris" id="nube">${textoNube()}</p>
       <div class="anillo" style="background:conic-gradient(#4ade80 ${c.pct}%,#262d37 0)"><div class="centro"><b>${c.pct}%</b><strong>${plata(c.juntado)}</strong><span class="gris">juntado</span></div></div>
       <p>${aviso}</p>
       <div class="cajas">${caja('Te falta', plata(c.falta))}${caja('Cuota de hoy', plata(c.cuota))}${caja('Mañana te tocaría', plata(c.siguiente))}${caja('Días que quedan', c.quedan)}</div>
@@ -220,6 +343,7 @@ const pantallas = {
       <input type="date" id="hasta" value="${datos ? datos.hasta : fechaSugerida()}">
       <button class="principal" onclick="guardarAjustes()">Guardar</button>
       ${datos ? '<button onclick="mesNuevo()">Empezar mes nuevo</button>' : ''}
+      ${datos ? seccionNube() : ''}
       <h2>Copia de seguridad</h2>
       <textarea id="respaldo" style="min-height:80px" placeholder="Para recuperar, pega aquí tu respaldo"></textarea>
       ${datos ? '<button onclick="copiarRespaldo()">Copiar respaldo</button>' : ''}
@@ -236,5 +360,8 @@ function dibujar(){
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { pantalla = b.dataset.ir; dibujar(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pantalla !== 'ajustes') dibujar(); });
+window.addEventListener('online', () => subir());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) subir(); });
+subir();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 dibujar();
