@@ -36,6 +36,21 @@ function fechaSugerida(){
   while (true){ if (d.getDay() !== 0) n++; if (n === 26) return fecha(d); d.setDate(d.getDate()+1); }
 }
 
+// --- Los pagos son de cada mes: tú solo escribes el DÍA y aquí se arma la fecha ---
+const diaDe = d => d.dia || (d.fecha ? Number(d.fecha.slice(8)) : '');
+// Ese día en el mes pedido (si el mes no tiene 31, usa el último día)
+const enMes = (a, m, dia) => fecha(new Date(a, m, Math.min(dia, new Date(a, m+1, 0).getDate())));
+// La próxima vez que llega ese día: este mes, o el otro si ya pasó
+function proximaFecha(dia){
+  const h = new Date(), esteMes = enMes(h.getFullYear(), h.getMonth(), dia);
+  return esteMes >= hoy() ? esteMes : enMes(h.getFullYear(), h.getMonth()+1, dia);
+}
+function mesSiguiente(d){
+  const [a, m] = d.fecha.split('-').map(Number);
+  d.dia = diaDe(d);
+  d.fecha = enMes(a, m, d.dia);          // m ya apunta al mes que sigue
+}
+
 // --- Deudas que vienen cargadas la PRIMERA vez (después se editan en Ajustes) ---
 if (!datos){
   const lista = [['Tarjeta de crédito',85000],['Sisecrédito',265000],['Clóset',124000],['Crédito banco',255000],
@@ -175,7 +190,7 @@ function filaDeuda(d = {}, i = ''){
   return `<div class="deuda" data-i="${i}">
     <input class="n" aria-label="Nombre" placeholder="Nombre (ej: Internet)" value="${texto(d.n || '')}">
     <input class="v" aria-label="Valor" inputmode="numeric" placeholder="Valor" value="${d.v ? d.v.toLocaleString('es-CO') : ''}" oninput="ponerPuntos(this)">
-    <label>Fecha de pago <input class="f" type="date" value="${texto(d.fecha || '')}"></label>
+    <label>Día de pago de cada mes <input class="f" inputmode="numeric" maxlength="2" placeholder="Ej: 15" value="${texto(diaDe(d))}" oninput="this.value = this.value.replace(/\D/g, '')"></label>
     <button onclick="this.parentElement.remove()">Quitar</button></div>`;
 }
 function otraDeuda(){ document.getElementById('lista').insertAdjacentHTML('beforeend', filaDeuda()); }
@@ -188,7 +203,11 @@ function guardarAjustes(){
     if (!n && !v) continue;
     if (!n || !v) return alert('A una deuda le falta el nombre o el valor.');
     const antes = fila.dataset.i !== '' ? datos.deudas[fila.dataset.i] : null;   // conserva lo ya pagado
-    deudas.push({ n, v, fecha: fila.querySelector('.f').value, pagada: !!antes?.pagada, externa: !!antes?.externa });
+    const dia = numero(fila.querySelector('.f').value);
+    if (dia > 31) return alert('El día de pago va del 1 al 31.');
+    // Si no cambiaste el día, se deja la fecha que ya tenía (por si está vencida)
+    const cuando = !dia ? '' : antes && diaDe(antes) === dia && antes.fecha ? antes.fecha : proximaFecha(dia);
+    deudas.push({ n, v, dia: dia || '', fecha: cuando, pagada: !!antes?.pagada, externa: !!antes?.externa });
   }
   if (!deudas.length) return alert('Escribe al menos una deuda.');
   if (!hasta || hasta < hoy()) return alert('Elige una fecha de hoy en adelante.');
@@ -200,10 +219,7 @@ function guardarAjustes(){
 function deCero(){
   if (!confirm('Se borra TODO el historial y el dinero juntado, y las deudas quedan sin pagar. Tus deudas no se borran. ¿Empezar de cero?')) return;
   datos.deudas.forEach(d => {
-    if (d.fecha && (d.pagada || d.fecha < hoy())){   // lo pagado o vencido pasa al mes siguiente
-      const [a,m,dia] = d.fecha.split('-').map(Number);
-      d.fecha = fecha(new Date(a, m, Math.min(dia, new Date(a, m+1, 0).getDate())));
-    }
+    if (d.fecha && (d.pagada || d.fecha < hoy())) mesSiguiente(d);   // lo pagado o vencido pasa al mes siguiente
     d.pagada = false; d.externa = false;
   });
   datos.ahorros = [];
@@ -216,10 +232,7 @@ function mesNuevo(){
   const sobra = Math.max(cuentas().mano, 0);
   datos.deudas.forEach(d => {
     d.pagada = false; d.externa = false;
-    if (d.fecha){   // misma fecha, un mes después
-      const [a,m,dia] = d.fecha.split('-').map(Number);
-      d.fecha = fecha(new Date(a, m, Math.min(dia, new Date(a, m+1, 0).getDate())));
-    }
+    if (d.fecha) mesSiguiente(d);   // mismo día, un mes después
   });
   datos.ahorros = sobra ? [{ f: hoy(), v: sobra, sobrante: true }] : [];
   datos.hasta = fechaSugerida();
@@ -402,7 +415,7 @@ const pantallas = {
   ajustes(){
     const filas = datos ? ordenadas().map(([d,i]) => filaDeuda(d,i)).join('') : filaDeuda();
     return `<h1>${datos ? 'Ajustes' : '¡Empecemos!'}</h1>
-      <p class="gris">Aquí puedes cambiar nombres, valores y fechas. Al terminar toca Guardar.</p>
+      <p class="gris">Aquí puedes cambiar nombres, valores y el día de pago. Al terminar toca Guardar.</p>
       <div id="lista">${filas}</div>
       <button onclick="otraDeuda()">+ Agregar deuda</button>
       <label for="hasta">¿Para qué fecha quieres juntarlo?</label>
