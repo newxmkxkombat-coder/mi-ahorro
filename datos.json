@@ -1,64 +1,65 @@
 {
- "hasta": "2027-01-12",
- "ahorros": [
-  {
-   "f": "2026-12-14",
-   "v": 60000
-  }
- ],
  "deudas": [
   {
    "n": "Tarjeta de crédito",
    "v": 85000,
-   "fecha": "",
+   "dia": 18,
+   "fecha": "2026-12-18",
    "pagada": false,
    "externa": false
   },
   {
    "n": "Sisecrédito",
    "v": 265000,
-   "fecha": "",
+   "dia": 13,
+   "fecha": "2027-01-13",
    "pagada": false,
    "externa": false
   },
   {
    "n": "Clóset",
    "v": 124000,
-   "fecha": "",
+   "dia": 8,
+   "fecha": "2027-01-08",
    "pagada": false,
    "externa": false
   },
   {
    "n": "Crédito banco",
    "v": 255000,
-   "fecha": "",
+   "dia": 5,
+   "fecha": "2027-01-05",
    "pagada": false,
    "externa": false
   },
   {
    "n": "Servicios",
    "v": 150000,
-   "fecha": "",
+   "dia": 20,
+   "fecha": "2026-12-20",
    "pagada": false,
    "externa": false
   },
   {
    "n": "Internet hogar",
    "v": 135000,
-   "fecha": "",
+   "dia": 14,
+   "fecha": "2026-12-14",
    "pagada": false,
    "externa": false
   },
   {
    "n": "Plan celular",
    "v": 47000,
-   "fecha": "",
+   "dia": 17,
+   "fecha": "2026-12-17",
    "pagada": false,
    "externa": false
   },
   {
    "n": "Gimnasio",
    "v": 72000,
+   "dia": "",
    "fecha": "",
    "pagada": false,
    "externa": false
@@ -66,10 +67,18 @@
   {
    "n": "Bracket",
    "v": 60000,
-   "fecha": "",
+   "dia": 18,
+   "fecha": "2026-12-18",
    "pagada": false,
    "externa": false
   }
  ],
- "cambiado": 1797295931478
+ "hasta": "2027-01-12",
+ "ahorros": [
+  {
+   "f": "2026-12-14",
+   "v": 60000
+  }
+ ],
+ "cambiado": 1797296422168
 }
