@@ -1,50 +1,10 @@
 {
  "deudas": [
   {
-   "n": "Tarjeta de crédito",
-   "v": 85000,
-   "dia": 18,
-   "fecha": "2026-12-18",
-   "pagada": false,
-   "externa": false
-  },
-  {
-   "n": "Sisecrédito",
-   "v": 265000,
-   "dia": 13,
-   "fecha": "2027-01-13",
-   "pagada": false,
-   "externa": false
-  },
-  {
-   "n": "Clóset",
-   "v": 124000,
-   "dia": 8,
-   "fecha": "2027-01-08",
-   "pagada": false,
-   "externa": false
-  },
-  {
-   "n": "Crédito banco",
-   "v": 255000,
-   "dia": 5,
-   "fecha": "2027-01-05",
-   "pagada": false,
-   "externa": false
-  },
-  {
-   "n": "Servicios",
-   "v": 150000,
-   "dia": 20,
-   "fecha": "2026-12-20",
-   "pagada": false,
-   "externa": false
-  },
-  {
    "n": "Internet hogar",
    "v": 135000,
-   "dia": 14,
-   "fecha": "2026-12-14",
+   "dia": 15,
+   "fecha": "2026-12-15",
    "pagada": false,
    "externa": false
   },
@@ -57,10 +17,10 @@
    "externa": false
   },
   {
-   "n": "Gimnasio",
-   "v": 72000,
-   "dia": "",
-   "fecha": "",
+   "n": "Tarjeta de crédito",
+   "v": 85000,
+   "dia": 18,
+   "fecha": "2026-12-18",
    "pagada": false,
    "externa": false
   },
@@ -69,6 +29,46 @@
    "v": 60000,
    "dia": 18,
    "fecha": "2026-12-18",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Servicios",
+   "v": 150000,
+   "dia": 20,
+   "fecha": "2026-12-20",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Crédito banco",
+   "v": 255000,
+   "dia": 5,
+   "fecha": "2027-01-05",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Clóset",
+   "v": 124000,
+   "dia": 8,
+   "fecha": "2027-01-08",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Sisecrédito",
+   "v": 265000,
+   "dia": 13,
+   "fecha": "2027-01-13",
+   "pagada": false,
+   "externa": false
+  },
+  {
+   "n": "Gimnasio",
+   "v": 72000,
+   "dia": "",
+   "fecha": "",
    "pagada": false,
    "externa": false
   }
@@ -80,5 +80,5 @@
    "v": 60000
   }
  ],
- "cambiado": 1797296422168
+ "cambiado": 1797296643916
 }
