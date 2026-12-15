@@ -4,7 +4,7 @@
    "n": "Internet hogar",
    "v": 135000,
    "dia": 15,
-   "fecha": "2026-12-15",
+   "fecha": "2027-01-15",
    "pagada": false,
    "externa": false
   },
@@ -12,7 +12,7 @@
    "n": "Plan celular",
    "v": 47000,
    "dia": 17,
-   "fecha": "2026-12-17",
+   "fecha": "2027-01-17",
    "pagada": false,
    "externa": false
   },
@@ -20,7 +20,7 @@
    "n": "Tarjeta de crédito",
    "v": 85000,
    "dia": 18,
-   "fecha": "2026-12-18",
+   "fecha": "2027-01-18",
    "pagada": false,
    "externa": false
   },
@@ -28,7 +28,7 @@
    "n": "Bracket",
    "v": 60000,
    "dia": 18,
-   "fecha": "2026-12-18",
+   "fecha": "2027-01-18",
    "pagada": false,
    "externa": false
   },
@@ -36,7 +36,7 @@
    "n": "Servicios",
    "v": 150000,
    "dia": 20,
-   "fecha": "2026-12-20",
+   "fecha": "2027-01-20",
    "pagada": false,
    "externa": false
   },
@@ -80,5 +80,5 @@
    "v": 60000
   }
  ],
- "cambiado": 1797296643916
+ "cambiado": 1797296895689
 }
