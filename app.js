@@ -40,10 +40,15 @@ function fechaSugerida(){
 const diaDe = d => d.dia || (d.fecha ? Number(d.fecha.slice(8)) : '');
 // Ese día en el mes pedido (si el mes no tiene 31, usa el último día)
 const enMes = (a, m, dia) => fecha(new Date(a, m, Math.min(dia, new Date(a, m+1, 0).getDate())));
-// La próxima vez que llega ese día: este mes, o el otro si ya pasó
-function proximaFecha(dia){
-  const h = new Date(), esteMes = enMes(h.getFullYear(), h.getMonth(), dia);
-  return esteMes >= hoy() ? esteMes : enMes(h.getFullYear(), h.getMonth()+1, dia);
+// Ahorras hoy para pagar el MES QUE VIENE: el día que escribas va al mismo mes de las otras deudas
+function fechaDelMes(dia){
+  const veces = {};
+  (datos?.deudas || []).forEach(d => { const m = (d.fecha || '').slice(0,7); if (m >= hoy().slice(0,7)) veces[m] = (veces[m] || 0) + 1; });
+  const comun = Object.keys(veces).sort((a, b) => veces[b] - veces[a])[0];
+  const h = new Date();
+  if (!comun) return enMes(h.getFullYear(), h.getMonth()+1, dia);
+  const [a, m] = comun.split('-').map(Number);
+  return enMes(a, m-1, dia);
 }
 function mesSiguiente(d){
   const [a, m] = d.fecha.split('-').map(Number);
@@ -206,7 +211,7 @@ function guardarAjustes(){
     const dia = numero(fila.querySelector('.f').value);
     if (dia > 31) return alert('El día de pago va del 1 al 31.');
     // Si no cambiaste el día, se deja la fecha que ya tenía (por si está vencida)
-    const cuando = !dia ? '' : antes && diaDe(antes) === dia && antes.fecha ? antes.fecha : proximaFecha(dia);
+    const cuando = !dia ? '' : antes && diaDe(antes) === dia && antes.fecha ? antes.fecha : fechaDelMes(dia);
     deudas.push({ n, v, dia: dia || '', fecha: cuando, pagada: !!antes?.pagada, externa: !!antes?.externa });
   }
   if (!deudas.length) return alert('Escribe al menos una deuda.');
@@ -440,6 +445,9 @@ function dibujar(){
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { pantalla = b.dataset.ir; dibujar(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pantalla !== 'ajustes') dibujar(); });
+// Arreglo de una sola vez: las cuentas de diciembre 2026 ya estaban pagas, así que pasan a enero
+const deDiciembre = (datos?.deudas || []).filter(d => !d.pagada && d.fecha?.startsWith('2026-12'));
+if (deDiciembre.length){ deDiciembre.forEach(mesSiguiente); datos.cambiado = Date.now(); guardarAqui(); }
 window.addEventListener('online', () => subir());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) subir(); });
 subir();
