@@ -56,3 +56,12 @@ nav button.activo{background:var(--acento);color:var(--sobre-acento);font-weight
   .pantalla-ahorro .caja{padding:4px 12px}
   .pantalla-ahorro .caja b{font-size:20px}
 }
+
+/* La semana */
+.sem{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.sem div{border-radius:12px;padding:6px 0;text-align:center;background:var(--borde);color:var(--texto);line-height:1.2;font-weight:700;font-size:15px}
+.sem small{display:block;font-weight:500;font-size:12px}
+.sem .si{background:var(--acento);color:var(--sobre-acento)}
+.sem .fut{background:transparent;border:1px dashed var(--borde);color:var(--suave)}
+.sem .hoyd{outline:3px solid #fff;outline-offset:2px}
+@media (max-height:760px){ .pantalla-ahorro .anillo{--t:clamp(110px,18dvh,170px)} }

@@ -133,6 +133,22 @@ function textoEstimado(c){
   return `<p class="estimado">A este ritmo terminas el <b>${cuando}</b><br><span class="${clase}">${frase}</span></p>`;
 }
 
+// --- La semana: un cuadrito por día (lunes a sábado), verde si guardaste ---
+const NOMBRES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const diaNombre = f => NOMBRES[new Date(f + 'T12:00').getDay()];
+function semana(){
+  const h = new Date(); h.setHours(12);
+  const lunes = new Date(h); lunes.setDate(h.getDate() - ((h.getDay() + 6) % 7));  // el domingo sigue mostrando la semana que acaba de terminar
+  const letras = 'LMXJVS', hoyF = hoy();
+  return '<div class="sem">' + letras.split('').map((l, i) => {
+    const d = new Date(lunes); d.setDate(lunes.getDate() + i); const f = fecha(d);
+    const guardo = datos.ahorros.some(a => a.f === f && !a.sobrante);
+    const clase = guardo ? 'si' : f > hoyF ? 'fut' : 'no';
+    const est = guardo ? 'guardaste' : f > hoyF ? 'todavía no llega' : 'sin guardar';
+    return `<div class="${clase}${f === hoyF ? ' hoyd' : ''}" aria-label="${NOMBRES[d.getDay()]} ${d.getDate()}: ${est}">${l}<small>${d.getDate()}</small></div>`;
+  }).join('') + '</div>';
+}
+
 // --- Acciones ---
 function guardar(valor){
   if (!valor) return alert('Escribe cuánto guardaste.');
@@ -397,6 +413,7 @@ const pantallas = {
       : '✓ Cumpliste la cuota de hoy';
     return `<h1>Mi meta: ${plata(c.meta)}</h1>
       <p class="gris" id="nube">${textoNube()}</p>
+      ${semana()}
       <div class="anillo" style="background:conic-gradient(var(--acento) ${c.pct}%,var(--borde) 0)"><div class="centro"><b>${c.pct}%</b><strong>${plata(c.juntado)}</strong><span class="gris">juntado</span></div></div>
       ${textoEstimado(c)}
       <p>${aviso}</p>
@@ -408,7 +425,7 @@ const pantallas = {
   historial(){
     return `<h1>Historial</h1>
       ${datos.ahorros.some(a => !a.oculto) ? `<label class="marcar"><input type="checkbox" id="todos" onchange="marcarTodos(this.checked)"> Seleccionar todo</label>` : ''}
-      ${datos.ahorros.map((a,i) => a.oculto ? '' : `<div class="registro"><input type="checkbox" class="sel" value="${i}" aria-label="Seleccionar" onchange="contarMarcados()"><button class="fila" onclick="editarAhorro(${i})"><span>${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button></div>`).reverse().join('') || `<p class="gris">${datos.ahorros.length ? 'Lista limpia. Tu plata sigue guardada.' : 'Todavía no has guardado.'}</p>`}
+      ${datos.ahorros.map((a,i) => a.oculto ? '' : `<div class="registro"><input type="checkbox" class="sel" value="${i}" aria-label="Seleccionar" onchange="contarMarcados()"><button class="fila" onclick="editarAhorro(${i})"><span><b>${diaNombre(a.f)}</b> ${texto(dia(a.f))}${a.sobrante ? ' (sobrante)' : ''}</span><span>${plata(a.v)} ✎</span></button></div>`).reverse().join('') || `<p class="gris">${datos.ahorros.length ? 'Lista limpia. Tu plata sigue guardada.' : 'Todavía no has guardado.'}</p>`}
       <button id="btnBorrar" class="borrar" onclick="borrarMarcados()" hidden></button>`;
   },
   pagos(){
