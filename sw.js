@@ -1,6 +1,6 @@
 // Permite instalar la app y abrirla sin internet.
-const CACHE = 'mi-ahorro-v20';
-const ARCHIVOS = ['./', 'index.html', 'estilos.css?v=20', 'app.js?v=20', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'mi-ahorro-v21';
+const ARCHIVOS = ['./', 'index.html', 'estilos.css?v=21', 'app.js?v=21', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS))));
 // Primero busca la versión nueva en internet; si no hay señal, usa la copia.
 self.addEventListener('fetch', e => {

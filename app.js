@@ -224,7 +224,7 @@ function resumen(campo){
   f.querySelector('.rn').textContent = f.querySelector('.n').value.trim() || 'Deuda nueva';
   f.querySelector('.rv').textContent = (v ? plata(v) : '') + (dia ? ' · día ' + dia : '');
 }
-function otraDeuda(){ document.getElementById('lista').insertAdjacentHTML('beforeend', filaDeuda({}, '', true)); }
+function otraDeuda(){ document.getElementById('grupoDeudas').open = true; document.getElementById('lista').insertAdjacentHTML('beforeend', filaDeuda({}, '', true)); }
 function guardarAjustes(){
   const hasta = document.getElementById('hasta').value;
   const deudas = [];
@@ -469,10 +469,13 @@ const pantallas = {
     const filas = datos ? ordenadas().map(([d,i]) => filaDeuda(d,i)).join('') : filaDeuda({}, '', true);
     return `<h1>${datos ? 'Ajustes' : '¡Empecemos!'}</h1>
       ${avisoNube()}
-      <h2>Mis deudas</h2>
-      <p class="gris">Toca una deuda para cambiarla. Al terminar, toca Guardar.</p>
-      <div id="lista">${filas}</div>
-      <button onclick="otraDeuda()">+ Agregar deuda</button>
+      <details class="grupo" id="grupoDeudas" ${datos ? '' : 'open'}>
+        <summary><span>Mis deudas${datos ? ' (' + datos.deudas.length + ')' : ''}</span></summary>
+        <div class="campos">
+          <p class="gris" style="margin:0">Toca una deuda para cambiarla. Al terminar, toca Guardar cambios.</p>
+          <div id="lista">${filas}</div>
+          <button onclick="otraDeuda()">+ Agregar deuda</button>
+        </div></details>
       <h2>Mi plazo</h2>
       <label for="hasta">¿Para qué fecha quieres juntarlo?</label>
       <input type="date" id="hasta" value="${datos ? datos.hasta : fechaSugerida()}">
