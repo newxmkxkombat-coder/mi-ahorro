@@ -207,14 +207,24 @@ function tocarDeuda(i){
   }
   grabar();
 }
-function filaDeuda(d = {}, i = ''){
-  return `<div class="deuda" data-i="${i}">
-    <input class="n" aria-label="Nombre" placeholder="Nombre (ej: Internet)" value="${texto(d.n || '')}">
-    <input class="v" aria-label="Valor" inputmode="numeric" placeholder="Valor" value="${d.v ? d.v.toLocaleString('es-CO') : ''}" oninput="ponerPuntos(this)">
-    <label>Día de pago de cada mes <input class="f" inputmode="numeric" maxlength="2" placeholder="Ej: 15" value="${texto(diaDe(d))}" oninput="this.value = this.value.replace(/\D/g, '')"></label>
-    <button onclick="this.parentElement.remove()">Quitar</button></div>`;
+// Cada deuda es una línea cerrada (nombre y valor); al tocarla se abre para editar
+function filaDeuda(d = {}, i = '', abierta = false){
+  return `<details class="deuda" data-i="${i}" ${abierta ? 'open' : ''}>
+    <summary><span class="rn">${texto(d.n || 'Deuda nueva')}</span><span class="rv">${d.v ? plata(d.v) : ''}${diaDe(d) ? ' · día ' + diaDe(d) : ''}</span></summary>
+    <div class="campos">
+      <label>Nombre <input class="n" placeholder="Ej: Internet" value="${texto(d.n || '')}" oninput="resumen(this)"></label>
+      <label>Valor <input class="v" inputmode="numeric" placeholder="Ej: 135.000" value="${d.v ? d.v.toLocaleString('es-CO') : ''}" oninput="ponerPuntos(this); resumen(this)"></label>
+      <label>Día de pago de cada mes <input class="f" inputmode="numeric" maxlength="2" placeholder="Ej: 15" value="${texto(diaDe(d))}" oninput="this.value = this.value.replace(/\\D/g, ''); resumen(this)"></label>
+      <button onclick="this.closest('.deuda').remove()">Quitar esta deuda</button>
+    </div></details>`;
 }
-function otraDeuda(){ document.getElementById('lista').insertAdjacentHTML('beforeend', filaDeuda()); }
+// Mantiene al día la línea cerrada mientras escribes
+function resumen(campo){
+  const f = campo.closest('.deuda'), v = numero(f.querySelector('.v').value), dia = f.querySelector('.f').value;
+  f.querySelector('.rn').textContent = f.querySelector('.n').value.trim() || 'Deuda nueva';
+  f.querySelector('.rv').textContent = (v ? plata(v) : '') + (dia ? ' · día ' + dia : '');
+}
+function otraDeuda(){ document.getElementById('lista').insertAdjacentHTML('beforeend', filaDeuda({}, '', true)); }
 function guardarAjustes(){
   const hasta = document.getElementById('hasta').value;
   const deudas = [];
@@ -285,7 +295,7 @@ const ARCHIVO = 'https://api.github.com/repos/newxmkxkombat-coder/mi-ahorro/cont
 const RAMA = 'datos';   // rama aparte: guardar datos no vuelve a publicar la app
 const leerDato = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const ponerDato = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-let estadoNube = '', subiendo = false, otraVez = false;
+let estadoNube = '', subiendo = false, otraVez = false, conflicto = null;
 
 function avisar(t){
   estadoNube = t;
@@ -332,8 +342,10 @@ async function subir(forzar){
     const nube = await bajar(llave);
     // Si otro aparato cambió la copia, no la pisamos sin preguntar
     if (!forzar && nube && String(nube.datos.cambiado || 0) !== leerDato('miAhorroSubido')){
-      avisar('❗ La nube tiene otros datos: revisa en Ajustes');
+      conflicto = nube.datos;
+      avisar('❗ La nube tiene otros datos');
       otraVez = false;
+      if (pantalla === 'ahorro') dibujar();
     } else {
       await escribir(llave, nube?.sha);
       avisar('');
@@ -342,7 +354,25 @@ async function subir(forzar){
   subiendo = false;
   if (otraVez){ otraVez = false; subir(); }
 }
+// Resumen de una copia, para comparar celular y nube
+function resumenCopia(d){
+  const ah = d.ahorros.filter(a => !a.sobrante), total = ah.reduce((t, a) => t + a.v, 0);
+  const cuando = d.cambiado ? new Date(d.cambiado).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'sin fecha';
+  return `${ah.length} ahorros, ${plata(total)} · cambiada ${cuando}`;
+}
+// Cuadro que aparece cuando el celular y la nube no coinciden: tú eliges cuál queda
+function avisoNube(){
+  if (!conflicto || !datos) return '';
+  const nubeNueva = (conflicto.cambiado || 0) > (datos.cambiado || 0);
+  return `<div class="alerta"><b>❗ Este celular y la nube tienen datos distintos</b>
+    <p>Este celular: ${resumenCopia(datos)}${nubeNueva ? '' : ' <b>(la más reciente)</b>'}</p>
+    <p>La nube: ${resumenCopia(conflicto)}${nubeNueva ? ' <b>(la más reciente)</b>' : ''}</p>
+    <p class="gris">Elige cuál conservar. La otra se reemplaza.</p>
+    <button onclick="conflicto = null; subir(true); dibujar()">Quedarme con este celular</button>
+    <button onclick="usarCopia(conflicto)">Quedarme con la nube</button></div>`;
+}
 function usarCopia(d){
+  conflicto = null;
   datos = d;
   guardarAqui();
   ponerDato('miAhorroSubido', String(d.cambiado || 0));
@@ -384,7 +414,7 @@ function quitarLlave(){
   ponerDato('miAhorroLlave', ''); ponerDato('miAhorroSubido', ''); estadoNube = ''; dibujar();
 }
 function seccionNube(){
-  return `<h2>Copia en GitHub</h2><p class="gris" id="nube">${textoNube()}</p>` + (leerDato('miAhorroLlave')
+  return `<p class="gris" id="nube">${textoNube()}</p>` + (leerDato('miAhorroLlave')
     ? `<button onclick="recuperar()">Recuperar desde GitHub</button>
        <button onclick="confirm('¿Reemplazar la copia de GitHub con los datos de este celular?') && subir(true)">Subir lo de este celular</button>
        <button onclick="quitarLlave()">Quitar llave</button>`
@@ -413,6 +443,7 @@ const pantallas = {
       : '✓ Cumpliste la cuota de hoy';
     return `<h1>Mi meta: ${plata(c.meta)}</h1>
       <p class="gris" id="nube">${textoNube()}</p>
+      ${avisoNube()}
       ${semana()}
       <div class="anillo" style="background:conic-gradient(var(--acento) ${c.pct}%,var(--borde) 0)"><div class="centro"><b>${c.pct}%</b><strong>${plata(c.juntado)}</strong><span class="gris">juntado</span></div></div>
       ${textoEstimado(c)}
@@ -435,20 +466,25 @@ const pantallas = {
       ${ordenadas().map(([d,i]) => `<button class="fila ${d.pagada ? 'pagada' : ''}" onclick="tocarDeuda(${i})"><span>${d.pagada ? '☑' : '☐'} ${texto(d.n)}${d.fecha ? `<br><small>${!d.pagada && d.fecha < hoy() ? '❗ Venció el' : 'Pagar el'} ${texto(dia(d.fecha))}</small>` : ''}</span><span>${plata(d.v)}</span></button>`).join('')}`;
   },
   ajustes(){
-    const filas = datos ? ordenadas().map(([d,i]) => filaDeuda(d,i)).join('') : filaDeuda();
+    const filas = datos ? ordenadas().map(([d,i]) => filaDeuda(d,i)).join('') : filaDeuda({}, '', true);
     return `<h1>${datos ? 'Ajustes' : '¡Empecemos!'}</h1>
-      <p class="gris">Aquí puedes cambiar nombres, valores y el día de pago. Al terminar toca Guardar.</p>
+      ${avisoNube()}
+      <h2>Mis deudas</h2>
+      <p class="gris">Toca una deuda para cambiarla. Al terminar, toca Guardar.</p>
       <div id="lista">${filas}</div>
       <button onclick="otraDeuda()">+ Agregar deuda</button>
+      <h2>Mi plazo</h2>
       <label for="hasta">¿Para qué fecha quieres juntarlo?</label>
       <input type="date" id="hasta" value="${datos ? datos.hasta : fechaSugerida()}">
-      <button class="principal" onclick="guardarAjustes()">Guardar</button>
-      ${datos ? '<button onclick="mesNuevo()">Empezar mes nuevo</button><button class="borrar" onclick="deCero()">Empezar de cero (borra todo el historial)</button>' : ''}
-      ${datos ? seccionNube() : ''}
-      <h2>Copia de seguridad</h2>
-      <textarea id="respaldo" style="min-height:80px" placeholder="Para recuperar, pega aquí tu respaldo"></textarea>
-      ${datos ? '<button onclick="copiarRespaldo()">Copiar respaldo</button>' : ''}
-      <button onclick="restaurar()">Restaurar respaldo</button>`;
+      <button class="principal" onclick="guardarAjustes()">Guardar cambios</button>
+      ${datos ? `<details class="grupo"><summary>Empezar de nuevo</summary><div class="campos">
+        <button onclick="mesNuevo()">Empezar mes nuevo (conserva lo que sobre)</button>
+        <button class="borrar" onclick="deCero()">Empezar de cero (borra todo el historial)</button></div></details>
+        <details class="grupo"><summary>Copia en GitHub</summary><div class="campos">${seccionNube()}</div></details>` : ''}
+      <details class="grupo"><summary>Copia de seguridad a mano</summary><div class="campos">
+        <textarea id="respaldo" style="min-height:80px" placeholder="Para recuperar, pega aquí tu respaldo"></textarea>
+        ${datos ? '<button onclick="copiarRespaldo()">Copiar respaldo</button>' : ''}
+        <button onclick="restaurar()">Restaurar respaldo</button></div></details>`;
   }
 };
 

@@ -65,3 +65,20 @@ nav button.activo{background:var(--acento);color:var(--sobre-acento);font-weight
 .sem .fut{background:transparent;border:1px dashed var(--borde);color:var(--suave)}
 .sem .hoyd{outline:3px solid #fff;outline-offset:2px}
 @media (max-height:760px){ .pantalla-ahorro .anillo{--t:clamp(110px,18dvh,170px)} }
+
+/* Ajustes ordenado */
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.deuda{padding:0}
+.deuda summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;font-weight:700;min-height:48px}
+.deuda summary::after{content:'▾';color:var(--suave);margin-left:4px}
+.deuda[open] summary::after{content:'▴'}
+.deuda .rv{margin-left:auto;font-weight:500;color:var(--suave);font-size:15px;text-align:right}
+.campos{display:grid;gap:8px;padding:0 14px 14px}
+.campos label{display:grid;gap:4px;color:var(--suave);font-size:14px}
+.grupo{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px}
+.grupo>summary{padding:14px;font-weight:700;display:flex;justify-content:space-between}
+.grupo>summary::after{content:'▾';color:var(--suave)}
+.grupo[open]>summary::after{content:'▴'}
+.alerta{background:#3b1f22;border:1px solid #ff8a80;border-radius:14px;padding:12px;display:grid;gap:8px}
+.alerta p{margin:0}
