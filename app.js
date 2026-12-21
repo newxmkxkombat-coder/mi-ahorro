@@ -56,6 +56,23 @@ function mesSiguiente(d){
   d.fecha = enMes(a, m, d.dia);          // m ya apunta al mes que sigue
 }
 
+// --- El plazo es automático: el último día de pago de las deudas que faltan ---
+function plazo(){
+  const fechas = datos.deudas.filter(d => !d.pagada && d.fecha).map(d => d.fecha).sort();
+  return fechas.length ? fechas[fechas.length - 1] : datos.hasta;
+}
+// Los pagos se repiten cada mes: una deuda pagada cuyo día ya pasó vuelve a quedar por pagar en el mes siguiente
+function avanzarMeses(){
+  let cambio = false;
+  datos.deudas.forEach(d => {
+    while (d.pagada && d.fecha && d.fecha < hoy()){
+      if (!d.externa) datos.ahorros.push({ f: hoy(), v: -d.v, pago: true, oculto: true });   // esa plata ya se gastó en pagarla
+      mesSiguiente(d); d.pagada = false; d.externa = false; cambio = true;
+    }
+  });
+  if (cambio){ datos.cambiado = Date.now(); guardarAqui(); subir(); }
+}
+
 // --- Deudas que vienen cargadas la PRIMERA vez (después se editan en Ajustes) ---
 if (!datos){
   const lista = [['Tarjeta de crédito',85000],['Sisecrédito',265000],['Clóset',124000],['Crédito banco',255000],
@@ -83,9 +100,9 @@ function cuentas(){
   const pagado   = suma(datos.deudas.filter(d => d.pagada && !d.externa));
   const meta     = total - externo;
   const juntado  = suma(datos.ahorros);
-  const deHoy    = suma(datos.ahorros.filter(a => a.f === hoy() && !a.sobrante));
+  const deHoy    = suma(datos.ahorros.filter(a => a.f === hoy() && !a.sobrante && !a.pago));
   const falta    = Math.max(meta - juntado, 0);
-  const quedan   = diasHabiles(hoy(), datos.hasta);              // incluye hoy
+  const quedan   = diasHabiles(hoy(), plazo());              // incluye hoy
   const esDomingo = new Date().getDay() === 0;
   // Cuota de hoy: lo que faltaba al empezar el día, repartido en los días que quedan
   let cuota = esDomingo ? 0 : redondear(Math.max(meta - (juntado - deHoy), 0) / Math.max(quedan, 1));
@@ -109,7 +126,7 @@ function cuentas(){
 // --- Fecha estimada: ¿cuándo terminas si sigues guardando así? ---
 function estimado(c){
   if (!c.falta) return null;                                    // ya cumpliste
-  const mios = datos.ahorros.filter(a => !a.sobrante);          // lo sobrante de otro mes no cuenta como ritmo
+  const mios = datos.ahorros.filter(a => !a.sobrante && !a.pago);          // lo sobrante de otro mes no cuenta como ritmo
   if (!mios.length) return { sinDatos: true };
   const inicio = mios.map(a => a.f).sort()[0];
   const guardoHoy = mios.some(a => a.f === hoy());
@@ -128,8 +145,8 @@ function textoEstimado(c){
   if (e.sinDatos) return '<p class="estimado gris">Guarda un poco más para calcular cuándo terminas.</p>';
   const cuando = new Date(e.dia + 'T12:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long',
     ...(new Date(e.dia) - new Date(hoy()) > 300 * 864e5 && { year: 'numeric' }) });   // el año solo si es muy lejos
-  const [clase, frase] = e.dia < datos.hasta ? ['bien', 'Vas adelantado']
-    : e.dia === datos.hasta ? ['bien', 'Vas a tiempo'] : ['mal', 'Vas atrasado'];
+  const [clase, frase] = e.dia < plazo() ? ['bien', 'Vas adelantado']
+    : e.dia === plazo() ? ['bien', 'Vas a tiempo'] : ['mal', 'Vas atrasado'];
   return `<p class="estimado">A este ritmo terminas el <b>${cuando}</b><br><span class="${clase}">${frase}</span></p>`;
 }
 
@@ -142,7 +159,7 @@ function semana(){
   const letras = 'LMXJVS', hoyF = hoy();
   return '<div class="sem">' + letras.split('').map((l, i) => {
     const d = new Date(lunes); d.setDate(lunes.getDate() + i); const f = fecha(d);
-    const guardo = datos.ahorros.some(a => a.f === f && !a.sobrante);
+    const guardo = datos.ahorros.some(a => a.f === f && !a.sobrante && !a.pago);
     const clase = guardo ? 'si' : f > hoyF ? 'fut' : 'no';
     const est = guardo ? 'guardaste' : f > hoyF ? 'todavía no llega' : 'sin guardar';
     return `<div class="${clase}${f === hoyF ? ' hoyd' : ''}" aria-label="${NOMBRES[d.getDay()]} ${d.getDate()}: ${est}">${l}<small>${d.getDate()}</small></div>`;
@@ -226,7 +243,6 @@ function resumen(campo){
 }
 function otraDeuda(){ document.getElementById('grupoDeudas').open = true; document.getElementById('lista').insertAdjacentHTML('beforeend', filaDeuda({}, '', true)); }
 function guardarAjustes(){
-  const hasta = document.getElementById('hasta').value;
   const deudas = [];
   for (const fila of document.querySelectorAll('.deuda')){
     const n = fila.querySelector('.n').value.trim();
@@ -241,8 +257,7 @@ function guardarAjustes(){
     deudas.push({ n, v, dia: dia || '', fecha: cuando, pagada: !!antes?.pagada, externa: !!antes?.externa });
   }
   if (!deudas.length) return alert('Escribe al menos una deuda.');
-  if (!hasta || hasta < hoy()) return alert('Elige una fecha de hoy en adelante.');
-  datos = { deudas, hasta, ahorros: datos ? datos.ahorros : [] };
+  datos = { deudas, hasta: datos ? datos.hasta : fechaSugerida(), ahorros: datos ? datos.ahorros : [] };
   pantalla = 'ahorro';
   grabar();
 }
@@ -356,7 +371,7 @@ async function subir(forzar){
 }
 // Resumen de una copia, para comparar celular y nube
 function resumenCopia(d){
-  const ah = d.ahorros.filter(a => !a.sobrante), total = ah.reduce((t, a) => t + a.v, 0);
+  const ah = d.ahorros.filter(a => !a.sobrante && !a.pago), total = ah.reduce((t, a) => t + a.v, 0);
   const cuando = d.cambiado ? new Date(d.cambiado).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'sin fecha';
   return `${ah.length} ahorros, ${plata(total)} · cambiada ${cuando}`;
 }
@@ -437,7 +452,7 @@ const pantallas = {
     const c = cuentas();
     const faltaHoy = Math.max(c.cuota - c.deHoy, 0);
     const aviso = !c.falta ? '¡Meta cumplida!'
-      : !c.quedan ? 'Se acabó el plazo. Cambia la fecha en Ajustes.'
+      : !c.quedan ? 'Ya pasó el último día de pago. Revisa los días en Ajustes.'
       : !c.cuota ? 'Hoy es domingo, no hay cuota.'
       : faltaHoy ? 'Hoy te falta guardar ' + plata(faltaHoy)
       : '✓ Cumpliste la cuota de hoy';
@@ -476,9 +491,7 @@ const pantallas = {
           <div id="lista">${filas}</div>
           <button onclick="otraDeuda()">+ Agregar deuda</button>
         </div></details>
-      <h2>Mi plazo</h2>
-      <label for="hasta">¿Para qué fecha quieres juntarlo?</label>
-      <input type="date" id="hasta" value="${datos ? datos.hasta : fechaSugerida()}">
+      <p class="gris">El plazo para juntar es automático: llega hasta el último día de pago.</p>
       <button class="principal" onclick="guardarAjustes()">Guardar cambios</button>
       ${datos ? `<details class="grupo"><summary>Empezar de nuevo</summary><div class="campos">
         <button onclick="mesNuevo()">Empezar mes nuevo (conserva lo que sobre)</button>
@@ -492,6 +505,7 @@ const pantallas = {
 };
 
 function dibujar(){
+  if (datos) avanzarMeses();
   document.getElementById('app').innerHTML = pantallas[pantalla]();
   document.getElementById('app').className = 'pantalla-' + pantalla;
   document.getElementById('menu').hidden = !datos;
