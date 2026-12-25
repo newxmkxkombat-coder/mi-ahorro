@@ -478,7 +478,18 @@ const pantallas = {
     const c = cuentas();
     return `<h1>Mis pagos</h1><p class="gris">Toca una deuda cuando la pagues. Para cambiarla, ve a Ajustes.</p>
       <div class="cajas">${caja('En la mano', plata(c.mano))}${caja('Pagado', plata(c.pagado))}</div>
-      ${ordenadas().map(([d,i]) => `<button class="fila ${d.pagada ? 'pagada' : ''}" onclick="tocarDeuda(${i})"><span>${d.pagada ? '☑' : '☐'} ${texto(d.n)}${d.fecha ? `<br><small>${!d.pagada && d.fecha < hoy() ? '❗ Venció el' : 'Pagar el'} ${texto(dia(d.fecha))}</small>` : ''}</span><span>${plata(d.v)}</span></button>`).join('')}`;
+      ${(() => {
+        // Se reparte lo que tienes en la mano en orden: verde si alcanza completa, barra amarilla en la que va cargando
+        let resto = Math.max(c.mano, 0);
+        return ordenadas().map(([d,i]) => {
+          let estado = '', pct = 0, nota = '';
+          if (!d.pagada){
+            if (resto >= d.v){ estado = 'lista'; pct = 100; resto -= d.v; nota = '<br><small class="ok">✓ Ya te alcanza</small>'; }
+            else if (resto > 0){ estado = 'carga'; pct = Math.round(resto / d.v * 100); nota = `<br><small class="car">Llevas ${plata(resto)} de ${plata(d.v)}</small>`; resto = 0; }
+          }
+          return `<button class="fila ${d.pagada ? 'pagada' : estado}" onclick="tocarDeuda(${i})"><span>${d.pagada ? '☑' : '☐'} ${texto(d.n)}${d.fecha ? `<br><small>${!d.pagada && d.fecha < hoy() ? '❗ Venció el' : 'Pagar el'} ${texto(dia(d.fecha))}</small>` : ''}${nota}</span><span>${plata(d.v)}</span>${pct ? `<i class="barra"><i style="width:${pct}%"></i></i>` : ''}</button>`;
+        }).join('');
+      })()}`;
   },
   ajustes(){
     const filas = datos ? ordenadas().map(([d,i]) => filaDeuda(d,i)).join('') : filaDeuda({}, '', true);

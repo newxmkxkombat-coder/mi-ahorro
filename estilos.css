@@ -82,3 +82,13 @@ details>summary::-webkit-details-marker{display:none}
 .grupo[open]>summary::after{content:'▴'}
 .alerta{background:#3b1f22;border:1px solid #ff8a80;border-radius:14px;padding:12px;display:grid;gap:8px}
 .alerta p{margin:0}
+
+/* Pagos: verde si ya alcanza, barrita amarilla que va cargando */
+.pantalla-pagos .fila{position:relative;overflow:hidden}
+.fila.lista{border-color:var(--acento)}
+.fila.carga{border-color:#fde047}
+.fila .ok{color:var(--acento);font-weight:700}
+.fila .car{color:#fde047;font-weight:600}
+.fila .barra{position:absolute;left:0;right:0;bottom:0;height:7px;background:transparent}
+.fila .barra i{display:block;height:100%;background:#fde047;border-radius:0 4px 4px 0}
+.fila.lista .barra i{background:var(--acento)}
