@@ -92,3 +92,4 @@ details>summary::-webkit-details-marker{display:none}
 .fila .barra{position:absolute;left:0;right:0;bottom:0;height:7px;background:transparent}
 .fila .barra i{display:block;height:100%;background:#fde047;border-radius:0 4px 4px 0}
 .fila.lista .barra i{background:var(--acento)}
+.pantalla-pagos .fila:has(.barra){padding-bottom:12px}
